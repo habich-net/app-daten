@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Lofoten"><meta name="theme-color" content="#123f5c"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><title>Lofoten</title>
+<style>:root{color-scheme:dark}body{margin:0;min-height:100vh;min-height:100dvh;box-sizing:border-box;background:#123f5c;color:#fff;font:17px/1.5 -apple-system,system-ui,sans-serif;padding:max(40px,env(safe-area-inset-top)) 24px 32px;display:flex;flex-direction:column;justify-content:center}main{max-width:440px;width:100%;margin:auto}h1{color:#f3c623;font-size:40px;line-height:1.05;margin:0 0 12px}p,ol{margin:0 0 16px}ol{padding-left:22px}label{display:block;font-weight:600;margin-bottom:6px}input,button{box-sizing:border-box;width:100%;min-height:50px;border-radius:12px;border:0;font:inherit;padding:10px 14px}input{background:#fff;color:#12202b;margin-bottom:12px}button{background:#f3c623;color:#12202b;font-weight:700}#m{min-height:26px;margin-top:14px}[hidden]{display:none!important}:focus-visible{outline:3px solid #fff;outline-offset:2px}</style></head>
+<body><main><h1>Lofoten</h1>
+<div id="hin" hidden><p>So kommt die App auf den Home-Bildschirm:</p><ol><li>Unten auf <b>Teilen</b> tippen.</li><li><b>Zum Home-Bildschirm</b> wählen und hinzufügen.</li><li>Die App dort öffnen und den Zugangscode einfügen.</li></ol></div>
+<form id="f" hidden><label for="c">Zugangscode</label><input id="c" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Code hier einfügen"><button>App einrichten</button></form>
+<p id="m" role="status">Lofoten wird geöffnet …</p></main>
+<script src="kern.js"></script><script>
+const $=i=>document.getElementById(i),sag=t=>$('m').textContent=t;
+async function auf(){let s=await K.stand();if(!s.ok&&s.versuch>0){await K.zurueck()}else if(!s.ok)await K.setStand({versuch:1});location.replace('app/index.html')}
+async function einrichten(t){const key=await K.schluessel(t);await navigator.serviceWorker.ready;
+ if(!(await K.stand()).basis){sag('Plan wird geladen …');const r=await fetch('basis.bin');if(!r.ok)throw Error('Der Plan ist gerade nicht erreichbar.');await K.ablegen('b',await K.auspacken(await r.arrayBuffer(),key));await K.set('s','key',key)}
+ sag('Offline-Karte wird geladen (14 MB) …');const c=await caches.open('karte-1'),k=new URL('lofoten.pmtiles',location).pathname;if(!await c.match(k)){const r=await fetch('lofoten.pmtiles');if(!r.ok)throw Error('Die Karte ist gerade nicht erreichbar.');await c.put(k,r)}
+ await K.setStand({basis:true});navigator.storage?.persist?.().catch(()=>{});sag('Neuester Stand wird geholt …');await K.pruefen();await auf()}
+(async()=>{if(!('serviceWorker'in navigator)||!self.DecompressionStream){sag('Diese App braucht iOS 16.4 oder neuer.');return}
+ try{await navigator.serviceWorker.register('sw.js');if(!navigator.serviceWorker.controller)await Promise.race([new Promise(r=>navigator.serviceWorker.addEventListener('controllerchange',r,{once:true})),new Promise(r=>setTimeout(r,8000))]);
+  if((await K.stand()).basis)return await auf();
+  const app=navigator.standalone||matchMedia('(display-mode: standalone)').matches;$('hin').hidden=!!app;$('f').hidden=false;sag('');
+  if(location.hash.startsWith('#k='))$('c').value=location.hash.slice(3)}catch(e){sag('Start nicht möglich: '+e.message)}})();
+$('f').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{await einrichten($('c').value)}catch(x){sag(x.message);b.disabled=false}};
+</script></body></html>
